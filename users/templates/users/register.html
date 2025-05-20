@@ -1,0 +1,91 @@
+<!--{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Регистрация</title>
+    <link rel="stylesheet" href="//maxcdn.bootstrapcdn.com/bootstrap/3.2.0/css/bootstrap.min.css">
+    <link rel="stylesheet" href="//maxcdn.bootstrapcdn.com/bootstrap/3.2.0/css/bootstrap-theme.min.css">
+    <link rel="stylesheet" href="{% static 'css/registration.css' %}">
+  </head>
+  <body>
+    <div class="form-wrapper">
+      <h2>Регистрация</h2>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Зарегистрироваться</button>
+        <p>Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+      </form>
+    </div>
+  </body>
+</html>
+-->
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Регистрация</title>
+    <link rel="stylesheet" href="//maxcdn.bootstrapcdn.com/bootstrap/3.2.0/css/bootstrap.min.css">
+    <link rel="stylesheet" href="//maxcdn.bootstrapcdn.com/bootstrap/3.2.0/css/bootstrap-theme.min.css">
+    <link rel="stylesheet" href="{% static 'css/registration.css' %}">
+  </head>
+  <body>
+    <div class="form-wrapper">
+      <h2>Регистрация</h2>
+      <form method="post">
+        {% csrf_token %}
+
+        <!-- Email -->
+        <div class="form-group">
+          {{ form.email.label_tag }}
+          {{ form.email }}
+          {% if form.email.errors %}
+            <div class="text-danger" style="text-align:left; margin-top: 0.5rem;">
+              {{ form.email.errors.0 }}
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Phone (если используется CustomUserCreationForm) -->
+        {% if form.phone_number %}
+        <div class="form-group">
+          {{ form.phone_number.label_tag }}
+          {{ form.phone_number }}
+          {% if form.phone_number.errors %}
+            <div class="text-danger" style="text-align:left; margin-top: 0.5rem;">
+              {{ form.phone_number.errors.0 }}
+            </div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Пароль 1 -->
+        <div class="form-group">
+          {{ form.password1.label_tag }}
+          {{ form.password1 }}
+          {% if form.password1.errors %}
+            <div class="text-danger" style="text-align:left; margin-top: 0.5rem;">
+              {{ form.password1.errors.0 }}
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Пароль 2 -->
+        <div class="form-group">
+          {{ form.password2.label_tag }}
+          {{ form.password2 }}
+          {% if form.password2.errors %}
+            <div class="text-danger" style="text-align:left; margin-top: 0.5rem;">
+              {{ form.password2.errors.0 }}
+            </div>
+          {% endif %}
+        </div>
+
+        <button type="submit">Зарегистрироваться</button>
+        <p>Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+      </form>
+    </div>
+  </body>
+</html>

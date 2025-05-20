@@ -1,0 +1,172 @@
+{% load static %}
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Depression Diary</title>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+    <header class="main-header">
+        <div class="container">
+            <h1 class="logo">Depression Diary</h1>
+            <nav>
+                {% if user.is_authenticated %}
+                    {% with user.email|cut:" " as email %}
+                        {% with email|split:"@" as email_parts %}
+                            <p>Привет, {{ email_parts.0 }}!</p>
+                        {% endwith %}
+                    {% endwith %}
+                    <a href="{% url 'logout' %}" class="header-btn">Выйти</a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="header-btn">Войти</a>
+                    <a href="{% url 'register' %}" class="header-btn">Регистрация</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        {% if user.is_authenticated %}
+        <div class="user-info">
+            <p>Сегодня: {% now "d.m.Y" %}</p>
+        </div>
+        
+        {% if already_filled %}
+            <p>Ты уже заполнил(а) дневник сегодня. Возвращайся завтра <3 </p>
+    <!--     <section>
+        <h2>📊 Твои данные</h2>
+        <canvas id="moodChart" width="600" height="300"></canvas>
+        <canvas id="stressChart" width="600" height="300"></canvas>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const data = {{ graph_data|safe }};
+        const ctxMood = document.getElementById('moodChart').getContext('2d');
+        new Chart(ctxMood, {
+            type: 'line',
+            data: {
+                labels: data.dates,
+                datasets: [{
+                    label: 'Настроение',
+                    data: data.mood,
+                    borderColor: 'rgb(54, 162, 235)',
+                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                    tension: 0.3
+                }]
+            },
+            options: {
+                scales: {
+                    y: { suggestedMin: 0, suggestedMax: 10 }
+                }
+            }
+        });
+
+        const ctxStress = document.getElementById('stressChart').getContext('2d');
+        new Chart(ctxStress, {
+            type: 'line',
+            data: {
+                labels: data.dates,
+                datasets: [{
+                    label: 'Стресс',
+                    data: data.stress,
+                    borderColor: 'rgb(255, 99, 132)',
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    tension: 0.3
+                }]
+            },
+            options: {
+                scales: {
+                    y: { suggestedMin: 0, suggestedMax: 10 }
+                }
+            }
+        });
+    </script> -->    
+        {% elif saved %}
+            <p class="alert alert-success">Запись сохранена. Спасибо, что уделил(а) время себе </p>
+        {% else %}
+        <!--<div class="centered-content"> -->
+        <div class="content-left">
+            <section class="survey-box">
+                <form method="post">
+                    {% csrf_token %}
+
+                    <p>
+                        <label for="id_symptoms">Что ты чувствовал(а) сегодня?</label><br>
+                        {{ form.symptoms }}
+                    </p>
+
+                    <p>
+                        <label for="id_mood">Настроение</label><br>
+                        {{ form.mood }}
+                        <datalist id="tickmarks-mood">
+                            {% for i in "1,2,3,4,5,6,7,8,9,10"|split:"," %}
+                                <option value="{{ i }}"></option>
+                            {% endfor %}
+                        </datalist>
+                    </p>
+
+                    <p>
+                        <label for="id_stress_level">Уровень стресса</label><br>
+                        {{ form.stress_level }}
+                        <datalist id="tickmarks-stress">
+                            {% for i in "0,1,2,3,4,5,6,7,8,9,10"|split:"," %}
+                                <option value="{{ i }}"></option>
+                            {% endfor %}
+                        </datalist>
+                    </p>
+
+                    <p>
+                        <label for="id_nightmares">Были ли кошмары этой ночью?</label><br>
+                        {{ form.nightmares }}
+                    </p>
+
+                    <p>
+                        <label for="id_suicidal_thoughts">Были ли суицидальные мысли сегодня?</label><br>
+                        {{ form.suicidal_thoughts }}
+                    </p>
+
+                    <p>
+                        <label for="id_coping_methods">Что тебе помогло?</label><br>
+                        {{ form.coping_methods }}
+                    </p>
+
+                    <p>
+                        <label for="id_coping_other">Другое (что помогло)</label><br>
+                        {{ form.coping_other }}
+                    </p>
+
+
+                    <p>
+                        <label for="id_thoughts">Мысли</label><br>
+                        {{ form.thoughts }}
+                    </p>
+
+                    <button type="submit" class="btn btn-primary">Сохранить запись</button>
+                </form>
+            </section>
+        </div>
+        
+        {% endif %}
+        <aside class="sidebar">
+            <h3>Навигация</h3>
+            <ul>
+                <li><a href="{% url 'home' %}">📝 Пройти тест</a></li>
+                <li><a href="{% url 'charts_view' %}">📊 Графики по тестам</a></li>
+                <!--<li><a href="{% url 'diary_history_view' %}">📖 История дневника</a></li>-->
+            </ul>
+        </aside>
+        {% else %}
+        <div class="centered-content">
+            <section class="form-wrapper">
+                <h2>Добро пожаловать в Depression Diary</h2>
+                <p>Этот проект создан для поддержки людей, переживающих депрессию.</p> 
+                <p>Здесь вы сможете вести личные записи, отслеживать своё эмоциональное состояние и видеть прогресс во времени.</p>
+            </section>
+        </div>
+        {% endif %}
+    </main>
+</body>
+</html>

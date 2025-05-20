@@ -1,0 +1,301 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block content %}
+    {% if user.is_authenticated %}
+        <div class="user-info">
+            <p>Сегодня: {% now "d.m.Y" %}</p>
+        </div>
+
+        <div class="content-left">
+            <section class="survey-box">
+                <h2>📈 Твои графики</h2>
+                <div class="filter-buttons">
+                    <button data-range="7">Неделя</button>
+                    <button data-range="30">Месяц</button>
+                    <button data-range="all">Всё время</button>
+                </div>
+
+
+                <div class="chart-container">
+                    <canvas id="moodChart" width="600" height="300"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="stressChart" width="600" height="300"></canvas>
+                </div>
+
+                <h2>📊 Что тебе помогает чаще всего?</h2>
+                <div class="chart-container">
+                    <canvas id="copingBarChart" width="600" height="300"></canvas>
+                </div>
+
+                <h2>📊 Что ты чувствовал(а) сегодня?</h2>
+                <div class="chart-container">
+                    <canvas id="symptomsChart" width="600" height="300"></canvas>
+                </div>
+
+                <h2>🌙 Были ли кошмары этой ночью?</h2>
+                <div class="chart-container">
+                    <canvas id="nightmaresChart" width="300" height="300"></canvas>
+                </div>
+
+                <h2>💀 Были ли суицидальные мысли сегодня?</h2>
+                <div class="chart-container">
+                    <canvas id="suicidalChart" width="300" height="300"></canvas>
+                </div>
+
+
+                <h2>📅 Что ты писал(а) в этот день?</h2>
+                <div class="diary-inspector">
+                    <select id="entryDateSelect">
+                        <option value="">Выбери дату</option>
+                        {% for date in entry_dates %}
+                            <option value="{{ date }}">{{ date }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <div class="diary-texts">
+                        <p><strong>Мысли:</strong> <span id="thoughtsText">—</span></p>
+                        <p><strong>Что помогло (другое):</strong> <span id="copingOtherText">—</span></p>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 2rem;">
+                    <button onclick="downloadAllChartsAsPDF()">📄 Скачать все графики в PDF</button>
+                </div>
+
+            </section>
+        </div>
+
+        <aside class="sidebar">
+            <h3>Навигация</h3>
+            <ul>
+                <li><a href="{% url 'home' %}">📝 Пройти тест</a></li>
+                <li><a href="{% url 'charts_view' %}">📊 Графики по тестам</a></li>
+                <!--<li><a href="{% url 'diary_history_view' %}">📖 История дневника</a></li>-->
+            </ul>
+        </aside>
+
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            const rawData = {{ graph_data|safe }};
+            let moodChart, stressChart;
+
+            const ctxMood = document.getElementById('moodChart').getContext('2d');
+            const ctxStress = document.getElementById('stressChart').getContext('2d');
+
+            function createChart(ctx, label, data, borderColor, bgColor) {
+                return new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.dates,
+                        datasets: [{
+                            label: label,
+                            data: data.values,
+                            borderColor,
+                            backgroundColor: bgColor,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            y: { suggestedMin: 0, suggestedMax: 10 }
+                        }
+                    }
+                });
+            }
+
+            function updateCharts(range) {
+                let filtered = filterDataByRange(rawData, range);
+
+                moodChart?.destroy();
+                stressChart?.destroy();
+
+                moodChart = createChart(ctxMood, 'Настроение', {
+                    dates: filtered.dates,
+                    values: filtered.mood
+                }, 'rgb(54, 162, 235)', 'rgba(54, 162, 235, 0.2)');
+
+                stressChart = createChart(ctxStress, 'Стресс', {
+                    dates: filtered.dates,
+                    values: filtered.stress
+                }, 'rgb(255, 99, 132)', 'rgba(255, 99, 132, 0.2)');
+            }
+
+            function filterDataByRange(data, range) {
+                if (range === 'all') return data;
+
+                const today = new Date();
+                const limitDate = new Date();
+                limitDate.setDate(today.getDate() - parseInt(range));
+
+                const result = { dates: [], mood: [], stress: [] };
+
+                for (let i = 0; i < data.dates.length; i++) {
+                    const [day, month] = data.dates[i].split('.');
+                    const entryDate = new Date(today.getFullYear(), parseInt(month) - 1, parseInt(day));
+
+                    if (entryDate >= limitDate) {
+                        result.dates.push(data.dates[i]);
+                        result.mood.push(data.mood[i]);
+                        result.stress.push(data.stress[i]);
+                    }
+                }
+
+                return result;
+            }
+
+            // Обработчики кнопок
+            document.querySelectorAll('.filter-buttons button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const range = btn.getAttribute('data-range');
+                    updateCharts(range);
+                });
+            });
+
+            // Инициализация с "всё время"
+            updateCharts('all');
+
+            const coping = {{ coping_data|safe }};
+            const ctxCoping = document.getElementById('copingBarChart').getContext('2d');
+            new Chart(ctxCoping, {
+                type: 'bar',
+                data: {
+                    labels: coping.labels,
+                    datasets: [{
+                        label: 'Частота использования',
+                        data: coping.counts,
+                        backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                        borderColor: 'rgb(75, 192, 192)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',  // горизонтальная гистограмма
+                    scales: {
+                        x: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            const diaryData = {{ entries_by_date|safe }};
+
+            document.getElementById('entryDateSelect').addEventListener('change', function () {
+                const selected = this.value;
+                const thoughtsSpan = document.getElementById('thoughtsText');
+                const copingSpan = document.getElementById('copingOtherText');
+                console.log('Выбрано:', selected);
+                console.log('Найдено в diaryData:', diaryData[selected]);
+
+
+                if (selected && diaryData[selected]) {
+                    thoughtsSpan.textContent = diaryData[selected].thoughts || '—';
+                    copingSpan.textContent = diaryData[selected].coping_other || '—';
+                } else {
+                    thoughtsSpan.textContent = '—';
+                    copingSpan.textContent = '—';
+                }
+            });
+
+            // Симптомы
+            const symptoms = {{ symptoms_data|safe }};
+            const ctxSymptoms = document.getElementById('symptomsChart').getContext('2d');
+            new Chart(ctxSymptoms, {
+                type: 'bar',
+                data: {
+                    labels: symptoms.labels,
+                    datasets: [{
+                        label: 'Частота симптомов',
+                        data: symptoms.counts,
+                        backgroundColor: 'rgba(255, 159, 64, 0.6)',
+                        borderColor: 'rgb(255, 159, 64)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    scales: {
+                        x: { beginAtZero: true }
+                    }
+                }
+            });
+
+            // Кошмары
+            const nightmares = {{ nightmares_data|safe }};
+            const ctxNightmares = document.getElementById('nightmaresChart').getContext('2d');
+            new Chart(ctxNightmares, {
+                type: 'pie',
+                data: {
+                    labels: nightmares.labels,
+                    datasets: [{
+                        label: 'Кошмары',
+                        data: nightmares.counts,
+                        backgroundColor: ['rgba(255, 99, 132, 0.6)', 'rgba(153, 102, 255, 0.6)'],
+                        borderColor: ['rgb(255, 99, 132)', 'rgb(153, 102, 255)'],
+                        borderWidth: 1
+                    }]
+                }
+            });
+
+            // Суицидальные мысли
+            const suicidal = {{ suicidal_data|safe }};
+            const ctxSuicidal = document.getElementById('suicidalChart').getContext('2d');
+            new Chart(ctxSuicidal, {
+                type: 'pie',
+                data: {
+                    labels: suicidal.labels,
+                    datasets: [{
+                        label: 'Суицидальные мысли',
+                        data: suicidal.counts,
+                        backgroundColor: ['rgba(255, 205, 86, 0.6)', 'rgba(54, 162, 235, 0.6)'],
+                        borderColor: ['rgb(255, 205, 86)', 'rgb(54, 162, 235)'],
+                        borderWidth: 1
+                    }]
+                }
+            });
+
+            async function downloadAllChartsAsPDF() {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF();
+
+            const chartIds = [
+                { id: "moodChart", title: "Настроение" },
+                { id: "stressChart", title: "Стресс" },
+                { id: "copingBarChart", title: "Методы совладания" },
+                { id: "symptomsChart", title: "Симптомы" },
+                { id: "nightmaresChart", title: "Кошмары" },
+                { id: "suicidalChart", title: "Суицидальные мысли" },
+            ];
+
+            for (let i = 0; i < chartIds.length; i++) {
+                const { id, title } = chartIds[i];
+                const canvas = document.getElementById(id);
+                if (!canvas) continue;
+
+                const imgData = canvas.toDataURL('image/png');
+                if (i > 0) pdf.addPage();
+                pdf.setFontSize(16);
+                pdf.text(title, 15, 20);
+                pdf.addImage(imgData, 'PNG', 15, 30, 180, 100);
+            }
+
+            pdf.save("DepressionDiary_графики.pdf");
+        }
+
+
+        </script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    {% else %}
+        <div class="centered-content">
+            <section class="form-wrapper">
+                <h2>Пожалуйста, войдите</h2>
+                <p>Чтобы просмотреть графики, нужно авторизоваться.</p>
+                <a href="{% url 'login' %}" class="header-btn">Войти</a>
+            </section>
+        </div>
+    {% endif %}
+{% endblock %}

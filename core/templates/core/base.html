@@ -1,0 +1,36 @@
+<!-- templates/base.html -->
+{% load static %}
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Depression Diary</title>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+    <header class="main-header">
+        <div class="container">
+            <h1 class="logo">Depression Diary</h1>
+            <nav>
+                {% if user.is_authenticated %}
+                    {% with user.email|cut:" " as email %}
+                        {% with email|split:"@" as email_parts %}
+                            <p>Привет, {{ email_parts.0 }}!</p>
+                        {% endwith %}
+                    {% endwith %}
+                    <a href="{% url 'logout' %}" class="header-btn">Выйти</a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="header-btn">Войти</a>
+                    <a href="{% url 'register' %}" class="header-btn">Регистрация</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        {% block content %}
+        {% endblock %}
+    </main>
+</body>
+</html>
